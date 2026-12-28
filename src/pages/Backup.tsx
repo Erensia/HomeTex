@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../state/AppContext'
-import { compare, merge, type Diff } from '../domain/merge'
+import CloudCard from '../components/CloudCard'
+import { compare, merge, restamp, type Diff } from '../domain/merge'
 import type { AppData } from '../domain/types'
 import { downloadRaw, exportBackup, readBackup } from '../storage/backup'
 import { clearBeforeImport, loadBeforeImport, loadCorruptRaw, stashBeforeImport } from '../storage/localStore'
@@ -31,9 +32,9 @@ export default function Backup() {
 
   const apply = (mode: 'merge' | 'overwrite') => {
     if (!inc) return
-    if (mode === 'overwrite' && !confirm('현재 데이터를 모두 덮어씁니다. 계속할까요?')) return
+    if (mode === 'overwrite' && !confirm('현재 데이터를 모두 덮어씁니다. (클라우드 동기화 중이면 파일에 없는 달은 다시 나타날 수 있어요) 계속할까요?')) return
     stashBeforeImport(data)
-    const next = mode === 'merge' ? merge(data, inc) : { ...inc, meta: { lastExportedAt: data.meta.lastExportedAt, lastModifiedAt: new Date().toISOString() } }
+    const next = mode === 'merge' ? merge(data, inc) : { ...restamp(inc), meta: { lastExportedAt: data.meta.lastExportedAt, lastModifiedAt: new Date().toISOString() } }
     dispatch({ type: 'replace', data: next })
     setInc(null)
     setCanUndo(true)
@@ -43,7 +44,7 @@ export default function Backup() {
   const undo = () => {
     const prev = loadBeforeImport()
     if (!prev) return
-    dispatch({ type: 'replace', data: prev })
+    dispatch({ type: 'replace', data: restamp(prev) })
     clearBeforeImport()
     setCanUndo(false)
     setMsg('가져오기를 되돌렸습니다.')
@@ -53,6 +54,7 @@ export default function Backup() {
   return (
     <>
       <h1>백업</h1>
+      <CloudCard />
       <section className="card">
         <h2>내보내기</h2>
         <p className="muted">마지막 내보내기: {data.meta.lastExportedAt ? new Date(data.meta.lastExportedAt).toLocaleString() : '없음'}</p>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../state/AppContext'
 import { Num } from '../components/Num'
+import CloudCard from '../components/CloudCard'
 import { nowYm, recurringTotal, sum, yen } from '../domain/calc'
 import { defaultRecurring, defaultSettings, emptyMonth, type AppData } from '../domain/types'
 import { downloadRaw, readBackup } from '../storage/backup'
@@ -51,6 +52,7 @@ export default function Setup() {
           <button onClick={() => downloadRaw(corrupt)}>이전 데이터 내려받기</button>
         </section>
       )}
+      <CloudCard />
       <section className="card">
         <label className="field">
           <span>시작 월 (급여 받는 달)</span>

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { compare, merge, validate } from './merge'
+import { compare, hasNewer, merge, restamp, validate } from './merge'
 import { carryOver, defaultSettings, emptyMonth } from './types'
 import type { AppData } from './types'
 
@@ -35,4 +35,17 @@ it('검증: 항목 내부 값(금액 배열·결제처·월 번호)이 잘못된
 it('새 달 이어받기: 카드 내역은 이름·카드만 남기고 금액은 비움', () => {
   const m = carryOver({ ...emptyMonth(), cardItems: [{ id: 'a', name: '스벅', amounts: [500, 300], card: 'line' }] })
   expect(m.cardItems).toMatchObject([{ name: '스벅', amounts: [], card: 'line' }])
+})
+
+it('동기화 판정: 새 항목·더 최신인 항목이 있을 때만 true', () => {
+  const a = mk({ '2026-11': '2026-11-01T00:00:00Z' })
+  const b = { ...a, months: { ...a.months, '2026-12': { ...emptyMonth(), updatedAt: '2026-12-01T00:00:00Z' } } }
+  expect([hasNewer(a, b), hasNewer(b, a), hasNewer(a, a), hasNewer(null, a)]).toEqual([true, false, false, true])
+})
+
+it('restamp: 덮어쓴 값이 클라우드의 이전 값을 이긴다', () => {
+  const cloud = mk({ '2026-11': '2026-11-05T00:00:00Z' })
+  const old = mk({ '2026-11': '2026-11-01T00:00:00Z' })
+  const m = merge(cloud, restamp(old, '2026-12-01T00:00:00Z'))
+  expect(m.months['2026-11'].memo).toBe('2026-11-01T00:00:00Z')
 })

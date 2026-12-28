@@ -54,3 +54,18 @@ export function merge(cur: AppData, inc: AppData): AppData {
   const settings = cmp.settings === 'incoming' ? inc.settings : cur.settings
   return { ...cur, settings, months, meta: { ...cur.meta, lastModifiedAt: new Date().toISOString() } }
 }
+
+// inc에 cur보다 새로운 월·설정이 하나라도 있는가 — 동기화에서 올릴지/받을지 판정
+export function hasNewer(cur: AppData | null, inc: AppData) {
+  const c = compare(cur, inc)
+  return [c.settings, ...Object.values(c.months)].some(d => d === 'new' || d === 'incoming')
+}
+
+// 전부 "방금 수정"으로 표시 — 덮어쓰기·되돌리기 결과가 다음 동기화에서 클라우드의 값에 지지 않게
+export function restamp(d: AppData, t = new Date().toISOString()): AppData {
+  return {
+    ...d,
+    settings: { ...d.settings, updatedAt: t },
+    months: Object.fromEntries(Object.entries(d.months).map(([ym, m]) => [ym, { ...m, updatedAt: t }])),
+  }
+}
